@@ -39,3 +39,24 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Edge Function local secrets
+supabase/functions/.env
+supabase/.temp/
+
+# Local credentials and machine-specific agent settings
+.env
+.env.*
+!.env.example
+.agents/
+.claude/
+.codex/
+credentials.json
+*.keystore
+
+# Generated release artifacts
+build/
+*.apk
+*.aab
+*.ipa
+*.zip
