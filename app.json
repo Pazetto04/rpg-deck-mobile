@@ -29,7 +29,14 @@
         "expo-image-picker",
         {
           "photosPermission": "Permita que o RPG Deck acesse uma foto para o retrato do seu personagem.",
-          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Permita que o RPG Deck use a câmera para escanear convites de campanha.",
+          "recordAudioAndroid": false,
           "microphonePermission": false
         }
       ],

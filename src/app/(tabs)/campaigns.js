@@ -1,6 +1,8 @@
 import {CampaignPlayerCard} from "../../components/CampaignPlayerCard";
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Image,Platform,Share,Text,View} from 'react-native';
+import QRCode from 'react-native-qrcode-svg';
+import {InviteScanner} from '../../components/InviteScanner';
 import * as DocumentPicker from 'expo-document-picker';
 import {router} from 'expo-router';
 import {Button,Card,Editor,Field,Page} from '../../components/ui';
@@ -92,7 +94,7 @@ function Campaigns(){
  }
  async function invite(rotate=false){
   const value=await invoke('invite',{rotate});
-  if(alive.current)open({kind:'invite',code:value.code});
+  if(alive.current)setDraft(current=>({kind:'invite',code:value.code,showQR:current?.kind==='invite' && current.showQR}));
  }
  async function viewDocument(document){
   // Reserve the browser tab during the click; otherwise popup blockers may reject it.
@@ -159,7 +161,11 @@ function Campaigns(){
   {!!draft && <Editor visible title={draft.kind==='confirm' ? draft.title : ({create:'Nova campanha',join:'Entrar na campanha',campaign:'Editar campanha',season:'Temporada',episode:'Episódio',document:'Documento',announcement:'Aviso da mesa',invite:'Convide sua mesa'})[draft.kind]} onClose={()=>{if(!busy)setDraft(null);}}>
    {!!error && <Text accessibilityRole="alert" style={{color:colors.red}}>{error}</Text>}
    {['create','campaign'].includes(draft.kind) && <><Field label="Nome da campanha" maxLength={80} value={draft.name} onChangeText={v=>field('name',v)} editable={!busy}/><Field label="Descrição" multiline maxLength={2000} value={draft.description} onChangeText={v=>field('description',v)} editable={!busy}/></>}
-   {draft.kind==='join' && <Field label="Código de convite" autoCapitalize="none" autoCorrect={false} maxLength={32} value={draft.code} onChangeText={v=>field('code',v)} editable={!busy}/>}
+   {draft.kind==='join' && <>
+    <Field label="Código de convite" autoCapitalize="none" autoCorrect={false} maxLength={32} value={draft.code} onChangeText={v=>field('code',v)} editable={!busy}/>
+    {draft.scanning ? <InviteScanner onCancel={()=>field('scanning',false)} onCode={code=>setDraft(current=>({...current,code,scanning:false}))}/> :
+     <Button title="Escanear QR Code" icon="qr-code-outline" quiet disabled={busy} onPress={()=>field('scanning',true)}/>}
+   </>}
    {['season','episode','document','announcement'].includes(draft.kind) && <Field label="Título" maxLength={draft.kind==='season' || draft.kind==='episode' ? 100 : 120} value={draft.title} onChangeText={v=>field('title',v)} editable={!busy}/>}
    {draft.kind==='document' && <>
     {<><Button title={draft.asset?.name || (draft.id ? 'Substituir arquivo (opcional)' : 'Selecionar MP3, PNG ou PDF')} quiet disabled={busy} onPress={()=>run(pick)}/><Text style={s.muted}>Até 25 MB por arquivo. Ao substituir, o arquivo anterior é removido depois que o novo é enviado.</Text></>}
@@ -167,7 +173,15 @@ function Campaigns(){
    </>}
    {draft.kind==='announcement' && <><Field label="Mensagem" multiline maxLength={4000} value={draft.body} onChangeText={v=>field('body',v)} editable={!busy}/><Field label="Próxima sessão (opcional)" placeholder="DD/MM/AAAA HH:MM" maxLength={16} value={draft.date} onChangeText={v=>field('date',v)} editable={!busy}/><Text style={s.muted}>Informe no seu horário local. Cada jogador verá a data no fuso do próprio aparelho.</Text></>}
    {draft.kind==='confirm' && <><Text style={s.muted}>Esta ação é permanente. Digite EXCLUIR para confirmar.</Text><Field label="Confirmação" value={draft.confirmation} onChangeText={v=>field('confirmation',v)} editable={!busy}/></>}
-   {draft.kind==='invite' ? <><Text style={s.muted}>Quem tiver este código poderá entrar. Compartilhe somente com sua mesa.</Text><Text selectable style={s.text}>{draft.code}</Text><Button title="Compartilhar convite" disabled={busy} onPress={()=>run(()=>Share.share({message:`Junte-se à campanha ${campaign.name} no RPG Deck! Código: ${draft.code}`}))}/><Button title="Gerar novo código" quiet disabled={busy} onPress={()=>run(()=>invite(true))}/><Text style={s.muted}>Gerar outro código invalida o convite anterior.</Text></> : <Button title={busy ? 'Aguarde…' : draft.kind==='confirm' ? 'Confirmar exclusão / saída' : 'Salvar'} danger={draft.kind==='confirm'} disabled={busy} onPress={()=>run(save)}/>}
+   {draft.kind==='invite' ? <><Text style={s.muted}>Quem tiver este código poderá entrar. Compartilhe somente com sua mesa.</Text><Text selectable style={s.text}>{draft.code}</Text>
+    <Button title={draft.showQR ? 'Ocultar QR Code' : 'Mostrar QR Code'} icon="qr-code-outline" quiet disabled={busy} onPress={()=>field('showQR',!draft.showQR)}/>
+    {draft.showQR && <>
+     <View accessible accessibilityRole="image" accessibilityLabel="QR Code do convite" style={{alignSelf:'center'}}>
+      <QRCode value={draft.code} size={160} quietZone={20} color="#000000" backgroundColor="#ffffff"/>
+     </View>
+     <Text style={s.muted}>No RPG Deck, abra Campanhas, selecione Entrar com convite e escaneie o QR Code.</Text>
+    </>}
+    <Button title="Compartilhar convite" disabled={busy} onPress={()=>run(()=>Share.share({message:`Junte-se à campanha ${campaign.name} no RPG Deck! Código: ${draft.code}`}))}/><Button title="Gerar novo código" quiet disabled={busy} onPress={()=>run(()=>invite(true))}/><Text style={s.muted}>Gerar outro código invalida o convite anterior.</Text></> : <Button title={busy ? 'Aguarde…' : draft.kind==='confirm' ? 'Confirmar exclusão / saída' : draft.kind==='join' ? 'Entrar na campanha' : 'Salvar'} danger={draft.kind==='confirm'} disabled={busy || (draft.kind==='join' && (draft.scanning || !draft.code.trim()))} onPress={()=>run(save)}/>}
   </Editor>}
   {!!image && <Editor visible title={image.title} onClose={()=>setImage(null)}><Image source={{uri:image.url}} accessibilityLabel={image.title} resizeMode="contain" style={{width:'100%',height:420}} onError={()=>setError('Não foi possível abrir a imagem. Feche e tente novamente.')}/></Editor>}
  </Page>;
