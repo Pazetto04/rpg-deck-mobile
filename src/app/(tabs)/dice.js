@@ -3,7 +3,7 @@ import { Icon } from "../../components/Icon";
 import { useTheme } from "../../state/ThemeProvider";
 import React, { useState } from "react";
 import { Text, View } from "react-native";
-import { Button, Card, Field, Page } from "../../components/ui";
+import { Button, Card, Editor, Field, Page } from "../../components/ui";
 import { useDeck } from "../../state/DeckProvider";
 import { rollDice, rollRecipe } from "../../lib/game";
 import { DiceRecipes } from "../../components/DiceRecipes";
@@ -16,6 +16,7 @@ function Dice() {
   const { data, update } = useDeck();
   const [expression, setExpression] = useState("1d20");
   const [error, setError] = useState("");
+  const [clearingHistory, setClearingHistory] = useState(false);
   function record(result) {
     update((d) => ({ ...d, history: [result, ...d.history].slice(0, 50) }));
     setError("");
@@ -105,6 +106,15 @@ function Dice() {
         <Text style={s.heading}>Últimas rolagens</Text>
         <Text style={s.muted}>{data.history.length} / 50</Text>
       </View>
+      {!!data.history.length && (
+        <Button
+          title="Limpar histórico"
+          icon="trash-outline"
+          quiet
+          danger
+          onPress={() => setClearingHistory(true)}
+        />
+      )}
       {!data.history.length && (
         <Text style={s.muted}>
           Seu histórico aparecerá aqui e continuará salvo entre sessões.
@@ -141,6 +151,20 @@ function Dice() {
           </View>
         </Card>
       ))}
+      {clearingHistory && (
+        <Editor title="Limpar histórico de rolagens?" visible onClose={() => setClearingHistory(false)}>
+          <Text style={s.text}>Isso apaga todas as rolagens salvas deste personagem.</Text>
+          <Button
+            title="Apagar rolagens"
+            danger
+            onPress={() => {
+              update((sheet) => ({ ...sheet, history: [] }));
+              setClearingHistory(false);
+            }}
+          />
+          <Button title="Cancelar" quiet onPress={() => setClearingHistory(false)} />
+        </Editor>
+      )}
     </Page>
   );
 }
