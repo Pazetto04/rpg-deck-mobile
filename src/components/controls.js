@@ -26,6 +26,9 @@ export function Button({
   accessibilityLabel = title,
 }) {
   const { colors, s } = useTheme();
+  const fill = quiet ? colors.panel : danger ? colors.red : colors.accent;
+  const stroke = danger ? colors.red : quiet ? colors.border : colors.accent;
+  const foreground = danger ? (quiet ? colors.red : colors.bg) : quiet ? colors.text : colors.onAccent;
   return (
     <MotionPressable
       accessibilityRole="button"
@@ -35,12 +38,11 @@ export function Button({
       style={({ pressed }) => [
         s.button,
         quiet && s.quiet,
-        danger && { borderColor: colors.red },
         { opacity: disabled ? 0.35 : pressed ? 0.65 : 1 },
         style,
       ]}
     >
-      <SurfaceBackdrop variant="button" fill={quiet ? colors.panel : colors.accent} stroke={danger ? colors.red : quiet ? colors.border : colors.accent} />
+      <SurfaceBackdrop variant="button" fill={fill} stroke={stroke} />
       <View
         style={{
           flexDirection: "row",
@@ -53,16 +55,10 @@ export function Button({
           <Icon
             name={icon}
             size={19}
-            color={danger ? colors.red : quiet ? colors.text : colors.onAccent}
+            color={foreground}
           />
         )}
-        <Text
-          style={[
-            s.buttonText,
-            quiet && { color: colors.text },
-            danger && { color: colors.red },
-          ]}
-        >
+        <Text style={[s.buttonText, { color: foreground }]}>
           {title}
         </Text>
       </View>

@@ -76,6 +76,8 @@ export const themes = [
       "#351713",
       "#ab5935",
       "#4b2118",
+      undefined,
+      "#f582a8",
     ),
   },
   {
