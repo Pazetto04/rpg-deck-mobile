@@ -24,7 +24,7 @@ function Dashboard() {
   const { colors, s } = useTheme();
   const { data, update } = useDeck();
   const auth = useAuth();
-  const displayName = auth.account ? auth.account.displayName || "Jogador" : auth.guestDisplayName || "Jogador";
+  const displayName = auth.account ? auth.account.displayName || "Jogador" : "aventureiro(a)";
   const [draft, setDraft] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

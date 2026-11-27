@@ -19,7 +19,7 @@ async function checked(work) {
   console.error = (...args) => { if (!String(args[0]).startsWith('react-test-renderer is deprecated')) errors.push(args.map(String).join(' ')); };
   try { await work(); assert.deepEqual(errors, []); } finally { console.error = original; }
 }
-test('Ficha greets the account or local display name and hides both save/account status lines', async () => checked(async () => {
+test('Ficha greets the account by name or guests as adventurers and hides save/account status lines', async () => checked(async () => {
   const characters = await load('characters'), game = await load('game');
   let auth = { account: { id: 'owner', displayName: 'Aurora' }, guestDisplayName: 'Local Player' }, data = characters.initialState().characters[0], tree;
   const { default: Dashboard } = component('app/(tabs)/index.js', {
@@ -40,7 +40,7 @@ test('Ficha greets the account or local display name and hides both save/account
   const render = () => React.createElement(Dashboard);
   try {
     await Renderer.act(async () => { tree = Renderer.create(render()); });
-    for (const expected of ['Aurora', 'Local Player', 'Updated Local']) {
+    for (const expected of ['Aurora', 'aventureiro(a)', 'aventureiro(a)']) {
       await Renderer.act(async () => tree.update(render()));
       const page = tree.root.findByType('page');
       assert.equal(page.props.title, `Saudações, ${expected}!`);
